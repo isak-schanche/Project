@@ -314,36 +314,56 @@ Proof.
   intros. unfold interpret. now rewrite step_single.
 Qed.
 
+
 Definition vm' := @interpret nat _ _.
 Definition decompile' := @interpret exp _ _.
 
 Compute (vm' example_2_compiled).
 Compute (decompile' example_2_compiled).
 
+
+Lemma exec_nat_is_run : forall instrs stk,
+  @exec nat _ stk instrs = run stk instrs.
+Proof.
+  induction instrs; try reflexivity.
+  intros. destruct a. {
+    simpl. apply IHinstrs.
+  } {
+    destruct stk; try reflexivity.
+    simpl. apply IHinstrs.
+  } {
+    destruct stk; try reflexivity.
+    destruct stk; try reflexivity.
+    simpl. apply IHinstrs.
+  }
+Qed.
+
 Lemma vm'_is_vm : vm' = vm.
 Proof.
   apply functional_extensionality.
   intros. unfold vm, vm', interpret.
+  rewrite exec_nat_is_run. reflexivity.
+Qed.
 
 
-
-
-
-
-  apply functional_extensionality.
-  intros. unfold vm, vm', interpret. unfold exec, run. induction x. {
-    reflexivity.
+Lemma exec_exp_is_assmeble : forall instrs stk,
+  @exec exp _ stk instrs = assemble stk instrs.
+Proof.
+  induction instrs; try reflexivity.
+  intros. destruct a. {
+    simpl. apply IHinstrs.
   } {
-    simpl. induction a; try reflexivity. destruct x. {
-      reflexivity.
-    } {
-      simpl. induction i; try reflexivity. {
-        destruct x; try reflexivity. {
-          simpl. induction i; try reflexivity. {
-             
-          }
-        } 
-      }
-    }
-    
+    destruct stk; try reflexivity.
+    simpl. apply IHinstrs.
+  } {
+    destruct stk; try reflexivity.
+    destruct stk; try reflexivity.
+    simpl. apply IHinstrs.
   }
+Qed.
+
+Lemma decompile'_is_decompile : decompile' = decompile.
+  apply functional_extensionality.
+  intros. unfold decompile, decompile', interpret.
+  rewrite exec_exp_is_assmeble. reflexivity.
+Qed.
