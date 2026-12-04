@@ -128,7 +128,7 @@ Qed.
 Lemma vm_correct : forall e, vm (compile e) = Some (eval e).
 Proof.
   induction e; try reflexivity; [destruct u | destruct b];
-  simpl; unfold vm; repeat rewrite run_composite; reflexivity.
+  simpl; unfold vm; repeat rewrite run_step; reflexivity.
 Qed.
 
 (* Exercise 4.7 *)
@@ -166,7 +166,7 @@ Qed.
 Lemma decompile_correct : forall e, decompile (compile e) = Some e.
 Proof.
   induction e; try reflexivity; [destruct u | destruct b];
-  simpl; unfold decompile; repeat rewrite assemble_composite; reflexivity.
+  simpl; unfold decompile; repeat rewrite assemble_step; reflexivity.
 Qed.
 
 (*Exercise 4.9*)
@@ -290,7 +290,7 @@ Definition interpret {T} `{Normalize T} `{Operations T} (instrs : list instructi
 Lemma interpret_correct {T} `{Step T} : forall e, interpret (compile e) = Some e.
 Proof.
   induction e; try reflexivity; [destruct u | destruct b];
-  simpl; unfold interpret; repeat rewrite trans_composite; reflexivity.
+  simpl; unfold interpret; repeat rewrite step; reflexivity.
 Qed.
 
 Definition vm' := @interpret nat _ _.
