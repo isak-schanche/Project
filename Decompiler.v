@@ -240,18 +240,18 @@ Class Operations (T : Type) := {
   apply_binop : binop -> T -> T -> T ;
 }.
 
-Fixpoint trans {T} `{Operations T} (stk : list T) (instrs : list instruction) : list T :=
+Fixpoint exec {T} `{Operations T} (stk : list T) (instrs : list instruction) : list T :=
   match instrs with
     | [] => stk
-    | (IPush n) :: instrs' => trans ((apply_const n) :: stk) instrs'
+    | (IPush n) :: instrs' => exec ((apply_const n) :: stk) instrs'
     | (IUnOp op) :: instrs' =>
       match stk with
-      | n :: stk' => trans ((apply_unop op n) :: stk') instrs'
+      | n :: stk' => exec ((apply_unop op n) :: stk') instrs'
       | _ => []
       end
     | (IBinOp op) :: instrs' =>
       match stk with
-      | n1 :: n2 :: stk' => trans ((apply_binop op n1 n2) :: stk') instrs'
+      | n1 :: n2 :: stk' => exec ((apply_binop op n1 n2) :: stk') instrs'
       | _ => []
       end
     end.
@@ -261,7 +261,7 @@ Class Normalize (T : Type) := {
 }.
 
 Definition step_def {T} `{Normalize T} `{Operations T} := forall e instrs' stk,
-  trans stk (compile e ++ instrs') = trans ((normalize e) :: stk) instrs'.
+  exec stk (compile e ++ instrs') = exec ((normalize e) :: stk) instrs'.
 
 Class Step (T : Type) `{Normalize T} `{Operations T} : Type := {
   step : step_def
@@ -296,13 +296,13 @@ Proof. constructor. step_proof. Defined.
 
 
 Definition interpret {T} `{Normalize T} `{Operations T} (instrs : list instruction) : option T :=
-  match (trans [] instrs) with
+  match (exec [] instrs) with
   | x :: nil => Some x
   | _ => None
   end.
 
 Lemma step_single {T} `{Step T} : forall e stk,
-  trans stk (compile e) = trans ((normalize e) :: stk) [].
+  exec stk (compile e) = exec ((normalize e) :: stk) [].
 Proof.
   intros. replace (compile e) with (compile e ++ []).
   now rewrite step.
@@ -331,7 +331,7 @@ Proof.
 
 
   apply functional_extensionality.
-  intros. unfold vm, vm', interpret. unfold trans, run. induction x. {
+  intros. unfold vm, vm', interpret. unfold exec, run. induction x. {
     reflexivity.
   } {
     simpl. induction a; try reflexivity. destruct x. {
