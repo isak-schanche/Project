@@ -320,7 +320,7 @@ Definition decompile' := @interpret exp _ _.
 Compute (vm' example_2_compiled).
 Compute (decompile' example_2_compiled).
 
-Lemma xxxx : vm' = vm.
+Lemma vm'_is_vm : vm' = vm.
 Proof.
   apply functional_extensionality.
   intros. unfold vm, vm', interpret.
