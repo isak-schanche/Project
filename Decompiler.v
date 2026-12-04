@@ -118,16 +118,16 @@ Proof. reflexivity. Qed.
 
 (*Exercise 4.6*)
 
-Lemma run_composite : forall e instrs' stk,
+Lemma run_step : forall e instrs' stk,
   run stk (compile e ++ instrs') = run ((eval e) :: stk) instrs'.
 Proof.
   intros e.
   induction e; intros. {
     reflexivity.
   } {
-    simpl; rewrite <- app_assoc; rewrite IHe; reflexivity.
+    simpl. rewrite <- app_assoc. rewrite IHe. reflexivity.
   } {
-    simpl; rewrite <- app_assoc; rewrite <- app_assoc; rewrite IHe1; rewrite IHe2; reflexivity.
+    simpl. rewrite <- app_assoc. rewrite <- app_assoc. rewrite IHe1. rewrite IHe2. reflexivity.
   }
 Qed.
 
@@ -136,7 +136,7 @@ Proof.
   induction e; try reflexivity; [
     destruct u |
     destruct b
-  ]; simpl; unfold vm; repeat rewrite run_composite; reflexivity.
+  ]; simpl; unfold vm; repeat rewrite run_step; reflexivity.
 Qed.
 
 (* Exercise 4.7 *)
@@ -163,16 +163,16 @@ Definition decompile (instrs : list instruction) : option exp :=
 
 (* Exercise 4.8 *)
 
-Lemma assemble_composite : forall e instrs' stk,
+Lemma assemble_step : forall e instrs' stk,
   assemble stk (compile e ++ instrs') = assemble (e :: stk) instrs'.
 Proof.
   intros e.
   induction e; intros. {
     reflexivity.
   } {
-    simpl; rewrite <- app_assoc; rewrite IHe; reflexivity.
+    simpl. rewrite <- app_assoc. rewrite IHe. reflexivity.
   } {
-    simpl; rewrite <- app_assoc; rewrite <- app_assoc; rewrite IHe1; rewrite IHe2; reflexivity.
+    simpl. rewrite <- app_assoc. rewrite <- app_assoc. rewrite IHe1. rewrite IHe2. reflexivity.
   }
 Qed.
 
@@ -181,7 +181,7 @@ Proof.
   induction e; try reflexivity; [
     destruct u |
     destruct b
-  ]; simpl; unfold decompile; repeat rewrite assemble_composite; reflexivity.
+  ]; simpl; unfold decompile; repeat rewrite assemble_step; reflexivity.
 Qed.
 
 (*Exercise 4.9*)
@@ -239,13 +239,13 @@ Qed.
 
 (*Abstraction*)
 
-Class TransAlgebra (T : Type) := {
+Class Operations (T : Type) := {
   apply_const : nat -> T ;
   apply_unop : unop -> T -> T ;
   apply_binop : binop -> T -> T -> T ;
 }.
 
-Fixpoint trans {T} `{TransAlgebra T} (stk : list T) (instrs : list instruction) : list T :=
+Fixpoint trans {T} `{Operations T} (stk : list T) (instrs : list instruction) : list T :=
   match instrs with
     | [] => stk
     | (IPush n) :: instrs' => trans ((apply_const n) :: stk) instrs'
@@ -261,13 +261,18 @@ Fixpoint trans {T} `{TransAlgebra T} (stk : list T) (instrs : list instruction) 
       end
     end.
 
-Class Algebra (T : Type) `{TransAlgebra T} := {
-  alg_eval : exp -> T ;
-  trans_composite : forall e instrs' stk,
-    trans stk (compile e ++ instrs') = trans ((alg_eval e) :: stk) instrs'
+Class Normalize (T : Type) := {
+  normalize : exp -> T
 }.
 
-Ltac trans_composite_proof :=
+Definition trans_step {T} `{Normalize T} `{Operations T} := forall e instrs' stk,
+  trans stk (compile e ++ instrs') = trans ((normalize e) :: stk) instrs'.
+
+Class Step (T : Type) `{Normalize T} `{Operations T} : Type := {
+  step : trans_step
+}.
+
+Ltac step_proof :=
 intros e; induction e as [ n | u e IHe | b e1 IHe1 e2 IHe2]; intros;
     [ reflexivity
     | simpl; rewrite <- app_assoc; rewrite IHe; reflexivity
@@ -275,38 +280,41 @@ intros e; induction e as [ n | u e IHe | b e1 IHe1 e2 IHe2]; intros;
       rewrite IHe1; rewrite IHe2; reflexivity
     ].
 
-Instance trans_nat_alg : TransAlgebra nat := {
+Instance nat_ops : Operations nat := {|
   apply_const n := n ;
   apply_unop op n := eval_unop op n ;
   apply_binop op n1 n2 := eval_binop op n1 n2 ;
-}.
-Instance nat_alg : Algebra nat := {
-  alg_eval := eval ;
-  trans_composite := ltac:(trans_composite_proof)
-}.
+|}.
+Instance nat_norm : Normalize nat := {|
+  normalize := eval
+|}.
+Instance nat_step : Step nat.
+Proof. constructor. step_proof. Defined.
 
-Instance trans_exp_alg : TransAlgebra exp := {
+Instance exp_ops : Operations exp := {
   apply_const n := ENat n ;
   apply_unop op n := EUnOp op n ;
   apply_binop op n1 n2 := EBinOp op n2 n1 ;
 }.
-Instance exp_alg : Algebra exp := {
-  alg_eval e := e ;
-  trans_composite := ltac:(trans_composite_proof)
+Instance exp_alg : Normalize exp := {
+  normalize e := e ;
 }.
+Instance exp_step : Step exp.
+Proof. constructor. step_proof. Defined.
 
-Definition interpret {T} `{Algebra T} (instrs : list instruction) : option T :=
+
+Definition interpret {T} `{Normalize T} `{Operations T} (instrs : list instruction) : option T :=
   match (trans [] instrs) with
   | x :: nil => Some x
   | _ => None
   end.
 
-Lemma interpret_correct {T} `{Algebra T} : forall e, interpret (compile e) = Some e.
+Lemma interpret_correct {T} `{Step T} : forall e, interpret (compile e) = Some e.
 Proof.
   induction e; try reflexivity; [
     destruct u |
     destruct b
-  ]; simpl; unfold interpret; repeat rewrite trans_composite; reflexivity.
+  ]; simpl; unfold interpret; repeat rewrite step; reflexivity.
 Qed.
 
 Definition vm' := @interpret nat _ _.
@@ -319,7 +327,7 @@ Compute (decompile' example_2_compiled).
 Lemma xxxx : vm' = vm.
 Proof.
   apply functional_extensionality.
-  intros. unfold vm, vm', interpret. induction x. {
+  intros. unfold vm, vm', interpret. unfold trans, run. induction x. {
     reflexivity.
   } {
     simpl. induction a; try reflexivity. destruct x. {
