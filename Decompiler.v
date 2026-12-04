@@ -125,10 +125,17 @@ Proof.
   simpl; repeat rewrite <- app_assoc; [rewrite IHe | rewrite IHe1, IHe2]; reflexivity.
 Qed.
 
+Lemma run_step_single : forall e stk,
+  run stk (compile e) = run ((eval e) :: stk) [].
+Proof.
+  intros. replace (compile e) with (compile e ++ []).
+  now rewrite run_step.
+  now rewrite app_nil_r.
+Qed.
+
 Lemma vm_correct : forall e, vm (compile e) = Some (eval e).
 Proof.
-  induction e; try reflexivity; [destruct u | destruct b];
-  simpl; unfold vm; repeat rewrite run_step; reflexivity.
+  intros. unfold vm. now rewrite run_step_single.
 Qed.
 
 (* Exercise 4.7 *)
@@ -163,10 +170,17 @@ Proof.
   simpl; repeat rewrite <- app_assoc; [rewrite IHe | rewrite IHe1, IHe2]; reflexivity.
 Qed.
 
+Lemma assemble_step_single : forall e stk,
+  assemble stk (compile e) = assemble (e :: stk) [].
+Proof.
+  intros. replace (compile e) with (compile e ++ []).
+  now rewrite assemble_step.
+  now rewrite app_nil_r.
+Qed.
+
 Lemma decompile_correct : forall e, decompile (compile e) = Some e.
 Proof.
-  induction e; try reflexivity; [destruct u | destruct b];
-  simpl; unfold decompile; repeat rewrite assemble_step; reflexivity.
+  intros. unfold decompile. now rewrite assemble_step_single.
 Qed.
 
 (*Exercise 4.9*)
@@ -246,11 +260,11 @@ Class Normalize (T : Type) := {
   normalize : exp -> T
 }.
 
-Definition trans_step {T} `{Normalize T} `{Operations T} := forall e instrs' stk,
+Definition step_def {T} `{Normalize T} `{Operations T} := forall e instrs' stk,
   trans stk (compile e ++ instrs') = trans ((normalize e) :: stk) instrs'.
 
 Class Step (T : Type) `{Normalize T} `{Operations T} : Type := {
-  step : trans_step
+  step : step_def
 }.
 
 Ltac step_proof :=
@@ -274,7 +288,7 @@ Instance exp_ops : Operations exp := {
   apply_unop op n := EUnOp op n ;
   apply_binop op n1 n2 := EBinOp op n2 n1 ;
 }.
-Instance exp_alg : Normalize exp := {
+Instance exp_norm : Normalize exp := {
   normalize e := e ;
 }.
 Instance exp_step : Step exp.
@@ -287,10 +301,17 @@ Definition interpret {T} `{Normalize T} `{Operations T} (instrs : list instructi
   | _ => None
   end.
 
-Lemma interpret_correct {T} `{Step T} : forall e, interpret (compile e) = Some e.
+Lemma step_single {T} `{Step T} : forall e stk,
+  trans stk (compile e) = trans ((normalize e) :: stk) [].
 Proof.
-  induction e; try reflexivity; [destruct u | destruct b];
-  simpl; unfold interpret; repeat rewrite step; reflexivity.
+  intros. replace (compile e) with (compile e ++ []).
+  now rewrite step.
+  now rewrite app_nil_r.
+Qed.
+
+Lemma interpret_correct : forall e, interpret (compile e) = Some (normalize e).
+Proof.
+  intros. unfold interpret. now rewrite step_single.
 Qed.
 
 Definition vm' := @interpret nat _ _.
@@ -301,6 +322,14 @@ Compute (decompile' example_2_compiled).
 
 Lemma xxxx : vm' = vm.
 Proof.
+  apply functional_extensionality.
+  intros. unfold vm, vm', interpret.
+
+
+
+
+
+
   apply functional_extensionality.
   intros. unfold vm, vm', interpret. unfold trans, run. induction x. {
     reflexivity.
