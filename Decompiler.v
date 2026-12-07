@@ -4,9 +4,9 @@ Max Kørner Andersen, 202304585
 Isak A. P. H. Schanche, 202208435
 *)
 
-Require Import List.
+From Stdlib Require Import List.
 Import ListNotations.
-Require Import Logic.FunctionalExtensionality.
+From Stdlib Require Import Logic.FunctionalExtensionality.
 
 Inductive unop := OSucc | OPred.
 Inductive binop := OPlus | OMult.
