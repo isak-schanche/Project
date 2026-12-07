@@ -171,6 +171,22 @@ Definition decompile (instrs : list instruction) : option exp :=
   | _ => None
   end.
 
+Example decompile_test_1 :
+  decompile example_1_compiled = Some example_1.
+Proof. reflexivity. Qed.
+
+Example decompile_test_2 :
+  decompile example_2_compiled = Some example_2.
+Proof. reflexivity. Qed.
+
+Example decompile_test_3 :
+  decompile [IBinOp OPlus; IPush 10] = None.
+Proof. reflexivity. Qed.
+
+Example decompile_test_4 :
+  decompile [IUnOp OSucc] = None.
+Proof. reflexivity. Qed.
+
 (* Exercise 4.8 *)
 
 Lemma assemble_step : forall e instrs' stk,
