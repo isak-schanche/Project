@@ -25,8 +25,8 @@ Definition eval_unop (o : unop) (n : nat) : nat :=
 
 Definition eval_binop (o : binop) (n1 : nat) (n2 : nat) :=
   match o with
-  | OPlus => n2 + n1
-  | OMult => n2 * n1
+  | OPlus => n1 + n2
+  | OMult => n1 * n2
   end.
 
 Fixpoint eval (e : exp) : nat :=
@@ -35,7 +35,7 @@ Fixpoint eval (e : exp) : nat :=
   | EUnOp o e =>
     eval_unop o (eval e)
   | EBinOp o e1 e2 =>
-    eval_binop o (eval e2) (eval e1)
+    eval_binop o (eval e1) (eval e2)
   end.
 
 (*Exercise 4.2*)
@@ -89,7 +89,7 @@ Fixpoint run (stk : list nat) (instrs : list instruction) : list nat :=
     end
   | (IBinOp op) :: instrs' =>
     match stk with
-    | n1 :: n2 :: stk' => run ((eval_binop op n1 n2) :: stk') instrs'
+    | n2 :: n1 :: stk' => run ((eval_binop op n1 n2) :: stk') instrs'
     | _ => []
     end
   end.
@@ -160,7 +160,7 @@ Fixpoint assemble (stk : list exp) (instrs : list instruction) : list exp :=
     | _ => []
     end
   | (IBinOp op)::instrs' => match stk with
-    | n1 :: n2 :: stk' => assemble ((EBinOp op n2 n1) :: stk') instrs'
+    | n2 :: n1 :: stk' => assemble ((EBinOp op n1 n2) :: stk') instrs'
     | _ => []
     end
   end.
@@ -270,7 +270,7 @@ Fixpoint exec {T} `{Operations T} (stk : list T) (instrs : list instruction) : l
       end
     | (IBinOp op) :: instrs' =>
       match stk with
-      | n1 :: n2 :: stk' => exec ((apply_binop op n1 n2) :: stk') instrs'
+      | n2 :: n1 :: stk' => exec ((apply_binop op n1 n2) :: stk') instrs'
       | _ => []
       end
     end.
@@ -300,7 +300,7 @@ Proof. constructor. step_proof. Defined.
 Instance exp_ops : Operations exp := {
   apply_const n := ENat n ;
   apply_unop op n := EUnOp op n ;
-  apply_binop op n1 n2 := EBinOp op n2 n1 ;
+  apply_binop op n1 n2 := EBinOp op n1 n2 ;
 }.
 Instance exp_norm : Normalize exp := {
   normalize e := e ;
