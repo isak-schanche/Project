@@ -129,8 +129,8 @@ Lemma run_step_single : forall e stk,
   run stk (compile e) = run ((eval e) :: stk) [].
 Proof.
   intros. replace (compile e) with (compile e ++ []).
-  now rewrite run_step.
-  now rewrite app_nil_r.
+  - now rewrite run_step.
+  - now rewrite app_nil_r.
 Qed.
 
 Lemma vm_correct : forall e, vm (compile e) = Some (eval e).
@@ -174,8 +174,8 @@ Lemma assemble_step_single : forall e stk,
   assemble stk (compile e) = assemble (e :: stk) [].
 Proof.
   intros. replace (compile e) with (compile e ++ []).
-  now rewrite assemble_step.
-  now rewrite app_nil_r.
+  - now rewrite assemble_step.
+  - now rewrite app_nil_r.
 Qed.
 
 Lemma decompile_correct : forall e, decompile (compile e) = Some e.
@@ -305,8 +305,8 @@ Lemma step_single {T} `{Step T} : forall e stk,
   exec stk (compile e) = exec ((normalize e) :: stk) [].
 Proof.
   intros. replace (compile e) with (compile e ++ []).
-  now rewrite step.
-  now rewrite app_nil_r.
+  - now rewrite step.
+  - now rewrite app_nil_r.
 Qed.
 
 Lemma interpret_correct : forall e, interpret (compile e) = Some (normalize e).
@@ -326,16 +326,10 @@ Lemma exec_nat_is_run : forall instrs stk,
   @exec nat _ stk instrs = run stk instrs.
 Proof.
   induction instrs; try reflexivity.
-  intros. destruct a. {
-    simpl. apply IHinstrs.
-  } {
-    destruct stk; try reflexivity.
-    simpl. apply IHinstrs.
-  } {
-    destruct stk; try reflexivity.
-    destruct stk; try reflexivity.
-    simpl. apply IHinstrs.
-  }
+  intros. destruct a; [|
+  destruct stk; try reflexivity |
+  do 2 (destruct stk; try reflexivity)];
+  apply IHinstrs.
 Qed.
 
 Lemma vm'_is_vm : vm' = vm.
@@ -350,16 +344,10 @@ Lemma exec_exp_is_assmeble : forall instrs stk,
   @exec exp _ stk instrs = assemble stk instrs.
 Proof.
   induction instrs; try reflexivity.
-  intros. destruct a. {
-    simpl. apply IHinstrs.
-  } {
-    destruct stk; try reflexivity.
-    simpl. apply IHinstrs.
-  } {
-    destruct stk; try reflexivity.
-    destruct stk; try reflexivity.
-    simpl. apply IHinstrs.
-  }
+  intros. destruct a; [|
+  destruct stk; try reflexivity |
+  do 2 (destruct stk; try reflexivity)];
+  apply IHinstrs.
 Qed.
 
 Lemma decompile'_is_decompile : decompile' = decompile.
