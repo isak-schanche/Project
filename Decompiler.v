@@ -124,20 +124,24 @@ Proof. reflexivity. Qed.
 
 (*Exercise 4.6*)
 
+Ltac step_proof :=
+  intros e; induction e as [ n | u e IHe | b e1 IHe1 e2 IHe2]; intros;
+  try reflexivity; simpl; repeat rewrite <- app_assoc;
+  [rewrite IHe | rewrite IHe1, IHe2]; reflexivity. 
+
 Lemma run_step : forall e instrs' stk,
   run stk (compile e ++ instrs') = run ((eval e) :: stk) instrs'.
-Proof.
-  intros e. induction e; intros; try reflexivity;
-  simpl; repeat rewrite <- app_assoc; [rewrite IHe | rewrite IHe1, IHe2]; reflexivity.
-Qed.
+Proof. step_proof. Qed.
+
+Ltac step_single_proof step :=
+  intros e stk; replace (compile e) with (compile e ++ []); [
+    now rewrite step |
+    now rewrite app_nil_r
+  ].
 
 Lemma run_step_single : forall e stk,
   run stk (compile e) = run ((eval e) :: stk) [].
-Proof.
-  intros. replace (compile e) with (compile e ++ []).
-  - now rewrite run_step.
-  - now rewrite app_nil_r.
-Qed.
+Proof. step_single_proof run_step. Qed.
 
 Lemma vm_correct : forall e, vm (compile e) = Some (eval e).
 Proof.
@@ -171,18 +175,11 @@ Definition decompile (instrs : list instruction) : option exp :=
 
 Lemma assemble_step : forall e instrs' stk,
   assemble stk (compile e ++ instrs') = assemble (e :: stk) instrs'.
-Proof.
-  intros e. induction e; intros; try reflexivity;
-  simpl; repeat rewrite <- app_assoc; [rewrite IHe | rewrite IHe1, IHe2]; reflexivity.
-Qed.
+Proof. step_proof. Qed.
 
 Lemma assemble_step_single : forall e stk,
   assemble stk (compile e) = assemble (e :: stk) [].
-Proof.
-  intros. replace (compile e) with (compile e ++ []).
-  - now rewrite assemble_step.
-  - now rewrite app_nil_r.
-Qed.
+Proof. step_single_proof assemble_step. Qed.
 
 Lemma decompile_correct : forall e, decompile (compile e) = Some e.
 Proof.
@@ -273,11 +270,6 @@ Class Step (T : Type) `{Normalize T} `{Operations T} : Type := {
   step : step_def
 }.
 
-Ltac step_proof :=
-  intros e; induction e as [ n | u e IHe | b e1 IHe1 e2 IHe2]; intros;
-  try reflexivity; simpl; repeat rewrite <- app_assoc;
-  [rewrite IHe | rewrite IHe1, IHe2]; reflexivity.
-
 Instance nat_ops : Operations nat := {|
   apply_const n := n ;
   apply_unop op n := eval_unop op n ;
@@ -300,7 +292,6 @@ Instance exp_norm : Normalize exp := {
 Instance exp_step : Step exp.
 Proof. constructor. step_proof. Defined.
 
-
 Definition interpret {T} `{Normalize T} `{Operations T} (instrs : list instruction) : option T :=
   match (exec [] instrs) with
   | x :: nil => Some x
@@ -309,17 +300,12 @@ Definition interpret {T} `{Normalize T} `{Operations T} (instrs : list instructi
 
 Lemma step_single {T} `{Step T} : forall e stk,
   exec stk (compile e) = exec ((normalize e) :: stk) [].
-Proof.
-  intros. replace (compile e) with (compile e ++ []).
-  - now rewrite step.
-  - now rewrite app_nil_r.
-Qed.
+Proof. step_single_proof step. Qed.
 
 Lemma interpret_correct : forall e, interpret (compile e) = Some (normalize e).
 Proof.
   intros. unfold interpret. now rewrite step_single.
 Qed.
-
 
 Definition vm' := @interpret nat _ _.
 Definition decompile' := @interpret exp _ _.
@@ -327,37 +313,29 @@ Definition decompile' := @interpret exp _ _.
 Compute (vm' example_2_compiled).
 Compute (decompile' example_2_compiled).
 
+Ltac exec_is_proof :=
+  intros instrs;
+  induction instrs as [| a instrs IHinstrs]; try reflexivity;
+  intros stk; destruct a; [|
+  destruct stk; try reflexivity |
+  do 2 (destruct stk; try reflexivity)];
+  apply IHinstrs.
+
+Ltac interpret_is_proof x y exec_is :=
+  apply functional_extensionality;
+  intros instrs; unfold x, y, interpret;
+  rewrite exec_is; reflexivity.
 
 Lemma exec_nat_is_run : forall instrs stk,
   @exec nat _ stk instrs = run stk instrs.
-Proof.
-  induction instrs; try reflexivity.
-  intros. destruct a; [|
-  destruct stk; try reflexivity |
-  do 2 (destruct stk; try reflexivity)];
-  apply IHinstrs.
-Qed.
+Proof. exec_is_proof. Qed.
 
 Lemma vm'_is_vm : vm' = vm.
-Proof.
-  apply functional_extensionality.
-  intros. unfold vm, vm', interpret.
-  rewrite exec_nat_is_run. reflexivity.
-Qed.
-
+Proof. interpret_is_proof vm vm' exec_nat_is_run. Qed.
 
 Lemma exec_exp_is_assmeble : forall instrs stk,
   @exec exp _ stk instrs = assemble stk instrs.
-Proof.
-  induction instrs; try reflexivity.
-  intros. destruct a; [|
-  destruct stk; try reflexivity |
-  do 2 (destruct stk; try reflexivity)];
-  apply IHinstrs.
-Qed.
+Proof. exec_is_proof. Qed.
 
 Lemma decompile'_is_decompile : decompile' = decompile.
-  apply functional_extensionality.
-  intros. unfold decompile, decompile', interpret.
-  rewrite exec_exp_is_assmeble. reflexivity.
-Qed.
+Proof. interpret_is_proof decompile decompile' exec_exp_is_assmeble. Qed.
