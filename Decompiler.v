@@ -141,7 +141,7 @@ Ltac step_single_proof step :=
 
 Lemma run_step_single : forall e stk,
   run stk (compile e) = run ((eval e) :: stk) [].
-Proof. step_single_proof run_step. Qed.
+Proof. step_single_proof run_step. Qed. 
 
 Lemma vm_correct : forall e, vm (compile e) = Some (eval e).
 Proof.
@@ -226,14 +226,11 @@ Proof.
       destruct stk; try discriminate; destruct stk; try discriminate
     ];
     apply IHins in H;
-    simpl in H; rewrite map_concat in H; rewrite concat_app in H; simpl in H;
-    [|
-      rewrite app_nil_r in H; rewrite <- app_assoc in H..
-    ];
+    simpl in H; rewrite map_concat, concat_app in H; simpl in H;
     repeat (rewrite <- app_assoc in H);
     [|
       simpl; repeat (rewrite map_concat, concat_app);
-      simpl; repeat(rewrite app_nil_r, <- app_assoc)..
+      simpl; repeat rewrite <- app_assoc..
     ];
     assumption.
   }
@@ -279,8 +276,8 @@ Class Normalize (T : Type) := {
   normalize : exp -> T
 }.
 
-Definition step_def {T} `{Normalize T} `{Operations T} := forall e instrs' stk,
-  exec stk (compile e ++ instrs') = exec ((normalize e) :: stk) instrs'.
+Definition step_def {T} `{Normalize T} `{Operations T} := forall e instrs stk,
+  exec stk (compile e ++ instrs) = exec ((normalize e) :: stk) instrs.
 
 Class Step (T : Type) `{Normalize T} `{Operations T} : Type := {
   step : step_def
