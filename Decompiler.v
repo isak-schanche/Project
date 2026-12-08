@@ -244,8 +244,7 @@ Proof.
   destruct assemble eqn:Eass; try discriminate.
   destruct l; try discriminate.
   injection H as H'. subst.
-  induction e;
-  apply assemble_singleton in Eass; assumption.
+  apply assemble_singleton with (stk := []). assumption.
 Qed.
 
 (*Abstraction*)
