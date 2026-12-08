@@ -304,7 +304,7 @@ Instance exp_norm : Normalize exp := {|
 Instance exp_step : Step exp.
 Proof. constructor. step_proof. Defined.
 
-Definition interpret {T} `{Normalize T} `{Operations T} (instrs : list instruction) : option T :=
+Definition interpret {T} `{Operations T} (instrs : list instruction) : option T :=
   match (exec [] instrs) with
   | x :: nil => Some x
   | _ => None
@@ -319,8 +319,8 @@ Proof.
   intros. unfold interpret. now rewrite step_single.
 Qed.
 
-Definition vm' := @interpret nat _ _.
-Definition decompile' := @interpret exp _ _.
+Definition vm' := @interpret nat _.
+Definition decompile' := @interpret exp _.
 
 Compute (vm' example_2_compiled).
 Compute (decompile' example_2_compiled).
