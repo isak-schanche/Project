@@ -293,14 +293,14 @@ Instance nat_norm : Normalize nat := {|
 Instance nat_step : Step nat.
 Proof. constructor. step_proof. Defined.
 
-Instance exp_ops : Operations exp := {
+Instance exp_ops : Operations exp := {|
   apply_const n := ENat n ;
   apply_unop op n := EUnOp op n ;
   apply_binop op n1 n2 := EBinOp op n1 n2 ;
-}.
-Instance exp_norm : Normalize exp := {
+|}.
+Instance exp_norm : Normalize exp := {|
   normalize e := e ;
-}.
+|}.
 Instance exp_step : Step exp.
 Proof. constructor. step_proof. Defined.
 
