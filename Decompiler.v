@@ -206,10 +206,10 @@ Qed.
 
 (*Compile_decompile*)
 
-Lemma map_concat {T1 T2 : Type}: forall (f : T1 -> T2) a b,
-  map f (a ++ [b]) = (map f a) ++ [f b].
+Lemma map_concat {T1 T2 : Type}: forall (f : T1 -> T2) l a,
+  map f (l ++ [a]) = (map f l) ++ [f a].
 Proof.
-  intros. induction a; [|simpl; rewrite IHa]; reflexivity.
+  intros. induction l; [|simpl; rewrite IHl]; reflexivity.
 Qed.
 
 Lemma assemble_singleton : forall e stk ins,
